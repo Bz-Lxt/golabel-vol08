@@ -15,6 +15,8 @@ func (h *History) Add(err error) {
 	if err == nil {
 		return
 	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
 	h.errs = append(h.errs, err)
 }
 
