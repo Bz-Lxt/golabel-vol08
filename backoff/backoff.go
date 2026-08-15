@@ -36,7 +36,7 @@ func (e Exponential) Delay(attempt int) time.Duration {
 		attempt = 1
 	}
 	factor := e.Factor
-	if factor < 0 {
+	if factor < 1 {
 		factor = 1
 	}
 	d := float64(e.Base)
