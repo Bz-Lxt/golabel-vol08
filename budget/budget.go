@@ -64,6 +64,7 @@ func (b *Budget) Acquire() error {
 func (b *Budget) Remaining() int {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	b.roll()
 	return b.remaining
 }
 
