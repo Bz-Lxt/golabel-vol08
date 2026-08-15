@@ -60,10 +60,13 @@ func (b *Budget) Acquire() error {
 	return nil
 }
 
-// Remaining reports how many attempts are left in the current period.
+// Remaining reports how many attempts are left in the current period. It
+// restores the allowance first, so it reflects the current window even when
+// no Acquire has happened since the period rolled over.
 func (b *Budget) Remaining() int {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	b.roll()
 	return b.remaining
 }
 
