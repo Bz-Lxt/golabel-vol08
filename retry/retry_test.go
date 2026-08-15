@@ -151,3 +151,37 @@ func TestRunnerWithoutBudget(t *testing.T) {
 		t.Fatalf("Attempts = %d, want 0", res.Attempts)
 	}
 }
+
+// permanentByContract declares itself non-retryable through its Retryable()
+// method. Such an error must stop the loop on the first failure rather than
+// burning the whole budget.
+type permanentByContract struct{ msg string }
+
+func (e *permanentByContract) Error() string   { return e.msg }
+func (e *permanentByContract) Retryable() bool { return false }
+
+func TestSelfDeclaredPermanentStopsImmediately(t *testing.T) {
+	calls := 0
+	op := func(context.Context) error {
+		calls++
+		return &permanentByContract{msg: "permanent"}
+	}
+	r := retry.Runner{Budget: newBudget(t, 5), Backoff: backoff.Constant{Interval: time.Millisecond}}
+	res := r.Do(context.Background(), op)
+	if calls != 1 {
+		t.Fatalf("op ran %d times, want exactly 1", calls)
+	}
+	if res.Attempts != 1 {
+		t.Fatalf("Attempts = %d, want 1", res.Attempts)
+	}
+	var pe *permanentByContract
+	if !errors.As(res.Err, &pe) {
+		t.Fatalf("Err = %v, want the original permanent error", res.Err)
+	}
+	if errors.Is(res.Err, budget.ErrExhausted) {
+		t.Fatalf("Err = %v, must not wrap budget.ErrExhausted", res.Err)
+	}
+	if len(res.History) != 1 {
+		t.Fatalf("History has %d entries, want 1", len(res.History))
+	}
+}

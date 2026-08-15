@@ -48,6 +48,36 @@ func TestPlainAndNilErrorsAreNotRetryable(t *testing.T) {
 	}
 }
 
+// selfReported implements Retryable() bool so an error type can declare its
+// own retryability. This exercises the contract documented on IsRetryable:
+// such errors are retryable only when Retryable() returns true.
+type selfReported struct {
+	msg       string
+	retryable bool
+}
+
+func (e *selfReported) Error() string    { return e.msg }
+func (e *selfReported) Retryable() bool  { return e.retryable }
+
+func TestSelfReportedPermanentIsNotRetryable(t *testing.T) {
+	err := &selfReported{msg: "permanent", retryable: false}
+	if classify.IsRetryable(err) {
+		t.Fatal("error with Retryable()==false must not be retryable")
+	}
+	// The verdict must hold even when wrapped.
+	wrapped := fmt.Errorf("call failed: %w", err)
+	if classify.IsRetryable(wrapped) {
+		t.Fatal("wrapped error with Retryable()==false must not be retryable")
+	}
+}
+
+func TestSelfReportedRetryableIsRetryable(t *testing.T) {
+	err := &selfReported{msg: "transient", retryable: true}
+	if !classify.IsRetryable(err) {
+		t.Fatal("error with Retryable()==true should be retryable")
+	}
+}
+
 func TestValidationErrorMessage(t *testing.T) {
 	err := &classify.ValidationError{Field: "email", Message: "invalid format"}
 	want := `validation failed for "email": invalid format`

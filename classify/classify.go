@@ -54,7 +54,7 @@ func IsRetryable(err error) bool {
 	}
 	var r retryable
 	if errors.As(err, &r) {
-		return true
+		return r.Retryable()
 	}
 	return false
 }
