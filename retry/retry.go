@@ -70,7 +70,7 @@ func (r Runner) Do(ctx context.Context, op Operation) Result {
 		}
 		var delay time.Duration
 		if r.Backoff != nil {
-			delay = r.Backoff.Delay(attempts + 1)
+			delay = r.Backoff.Delay(attempts)
 		}
 		if werr := backoff.Wait(ctx, delay); werr != nil {
 			return Result{Attempts: attempts, Err: werr, History: h.Errors()}
